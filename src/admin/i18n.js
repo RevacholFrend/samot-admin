@@ -117,7 +117,7 @@
       const orig = n._orig;
       const p = findPair(orig);
       if (p) {
-        n.nodeValue = t.split(orig).join(L === 'en' ? p[1] : p[0]);
+        n.nodeValue = (L === 'en') ? p[1] : p[0];
       }
     });
 
