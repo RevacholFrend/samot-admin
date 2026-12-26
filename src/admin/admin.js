@@ -358,6 +358,13 @@ function showEmptyState() {
   sel.innerHTML = '<option disabled selected>Проектов нет</option>';
 }
 
+// Вики доступна всем, но содержимое фильтруется по уровню доступа
+function applyWikiAccess() {
+  const isOwner = currentProject()?.role === 'owner' || state.isSuper;
+  $$('#tab-wiki [data-super-only]').forEach((el) => el.classList.toggle('hidden', !state.isSuper));
+  $$('#tab-wiki [data-owner-only]').forEach((el) => el.classList.toggle('hidden', !isOwner));
+}
+
 // Показывает обычные вкладки, скрывает empty state
 function showTabs(activeTabId) {
   if (!state.isSuper && activeTabId === 'tab-home') activeTabId = 'tab-news';
@@ -372,6 +379,7 @@ function showTabs(activeTabId) {
   if (activeTabId === 'tab-admins') loadAdmins();
   if (activeTabId === 'tab-audit') loadAuditLog();
   if (activeTabId === 'tab-devices') loadUsers();
+  applyWikiAccess();
 }
 
 function syncSuperOnly() {
@@ -391,6 +399,7 @@ $('#project-select').addEventListener('change', async (e) => {
   applyUnpublishedState();
 
   state.currentProjectId = parseInt(e.target.value, 10);
+  applyWikiAccess();
   localStorage.setItem(CURRENT_PROJECT_KEY, String(state.currentProjectId));
   if ($('#danger-hide')) {
     const proj = state.projects.find((p) => p.id === state.currentProjectId);
@@ -524,6 +533,8 @@ $$('.side-link').forEach((btn) =>
     if (btn.dataset.tab === 'tab-devices') loadUsers();
     if (btn.dataset.tab === 'tab-bans') loadBans();
     if (btn.dataset.tab === 'tab-audit') loadAuditLog();
+    
+        if (btn.dataset.tab === 'tab-wiki') applyWikiAccess();
   })
 );
 
@@ -2208,86 +2219,166 @@ $('#btn-add-brand-news')?.addEventListener('click', () => openBrandForm(null));
 $('#bn-save')?.addEventListener('click', saveBrandNews);
 $('#bn-cancel')?.addEventListener('click', closeBrandForm);
 
+let anaRows = [];
+
+function renderAnaProjectSelect() {
+  const sel = $('#ana-project');
+  if (!sel) return;
+  const prev = sel.value;
+  const opts = [];
+  if (state.isSuper) opts.push('<option value="__all__">Все проекты (платформа)</option>');
+  state.projects.forEach((p) => opts.push('<option value="' + p.id + '">' + escapeHtml(p.name) + '</option>'));
+  sel.innerHTML = opts.join('');
+  const valid = opts.some((o) => o.indexOf('value="' + prev + '"') >= 0);
+  sel.value = valid ? prev : (state.isSuper ? '__all__' : String(state.currentProjectId || state.projects[0]?.id || ''));
+}
+
+function setAnaVisibility() {
+  const isAll = state.isSuper && $('#ana-project')?.value === '__all__';
+  $$('#tab-analytics [data-global-only]').forEach((el) => el.classList.toggle('hidden', !isAll));
+  $$('#tab-analytics [data-project-only]').forEach((el) => el.classList.toggle('hidden', isAll));
+  const metricSel = $('#ana-metric');
+  if (metricSel) {
+    const opt = metricSel.querySelector('option[value="devices"]');
+    if (opt) opt.hidden = !isAll;
+    if (!isAll && metricSel.value === 'devices') metricSel.value = 'players';
+  }
+  const sub = $('#ana-subtitle');
+  if (sub) sub.textContent = isAll
+    ? 'Общая аналитика платформы за выбранный период. Кнопка «Скачать CSV» выгружает текущий отчёт.'
+    : 'Аналитика выбранного проекта за выбранный период. Кнопка «Скачать CSV» выгружает текущий отчёт.';
+}
+
 async function loadAnalytics() {
   const el = $('#tab-analytics');
   if (!el) return;
+  renderAnaProjectSelect();
+  setAnaVisibility();
   const days = Number($('#ana-period')?.value || 30);
-  const set = (id, v) => { const e = $('#' + id); if (e) e.textContent = String(v); };
+  const isAll = state.isSuper && $('#ana-project')?.value === '__all__';
+  const pid = Number($('#ana-project')?.value || 0);
+  const set = (id, v) => { const e = $('#' + id); if (e) e.textContent = (v == null || v === '') ? '—' : String(v); };
+  const blank = () => [
+    'ana-total-users','ana-total-devices','ana-active','ana-launches','ana-new','ana-news-period',
+    'ana-bans-total','ana-bans-active','ana-new-bans','ana-projects',
+    'ana-players-total','ana-players-active','ana-new-players','ana-returning',
+    'ana-downloads','ana-views','ana-home-cta','ana-team'
+  ].forEach((id) => set(id, '—'));
+
   if (DEMO_ADMIN) {
-    currentAnaData = { period_days: days, new_users: 154, active_devices: 988, launches: 4021, new_bans: 1, news_published: 5, total_users: 1284, total_devices: 1592, total_bans: 1, active_bans: 1, projects: 2, projects_approved: 2, news_total: 12 };
-    set('ana-total-users', currentAnaData.total_users);
-    set('ana-total-devices', currentAnaData.total_devices);
-    set('ana-active', currentAnaData.active_devices);
-    set('ana-launches', currentAnaData.launches);
-    set('ana-new', currentAnaData.new_users);
-    set('ana-news-period', currentAnaData.news_published);
-    set('ana-bans-total', currentAnaData.total_bans);
-    set('ana-bans-active', currentAnaData.active_bans);
-    set('ana-new-bans', currentAnaData.new_bans);
-    set('ana-projects', currentAnaData.projects_approved);
-    renderAnaBars([]);
+    const d = isAll
+      ? { period_days: days, new_users: 154, active_devices: 988, launches: 4021, news_published: 5, total_users: 1284, total_devices: 1592, total_bans: 1, active_bans: 1, new_bans: 1, projects: 2, projects_approved: 2, news_total: 12 }
+      : { project_id: pid, period_days: days, launches: 320, news_period: 5, total_players: 210, active_players: 98, new_players: 34, returning_players: 41, downloads: 87, views: 640, home_cta: 52, team_members: 2 };
+    currentAnaData = d;
+    blank();
+    if (isAll) {
+      set('ana-total-users', d.total_users); set('ana-total-devices', d.total_devices);
+      set('ana-active', d.active_devices); set('ana-new', d.new_users);
+      set('ana-bans-total', d.total_bans); set('ana-bans-active', d.active_bans);
+      set('ana-new-bans', d.new_bans); set('ana-projects', d.projects_approved);
+    } else {
+      set('ana-players-total', d.total_players); set('ana-players-active', d.active_players);
+      set('ana-new-players', d.new_players); set('ana-returning', d.returning_players);
+      set('ana-downloads', d.downloads); set('ana-views', d.views);
+      set('ana-home-cta', d.home_cta); set('ana-team', d.team_members);
+    }
+    set('ana-launches', d.launches);
+    set('ana-news-period', isAll ? d.news_published : d.news_period);
+    anaRows = [];
+    renderAnaBars(anaRows);
     return;
   }
+
+  blank();
+  anaRows = [];
   try {
-    const { data, error } = await sb.rpc('analytics_overview_range', { period_days: days });
-    if (error) throw error;
-    const d = data || {};
-    currentAnaData = d;
-    set('ana-total-users', d.total_users ?? '—');
-    set('ana-total-devices', d.total_devices ?? '—');
-    set('ana-active', d.active_devices ?? '—');
-    set('ana-launches', d.launches ?? '—');
-    set('ana-new', d.new_users ?? '—');
-    set('ana-news-period', d.news_published ?? '—');
-    set('ana-bans-total', d.total_bans ?? '—');
-    set('ana-bans-active', d.active_bans ?? '—');
-    set('ana-new-bans', d.new_bans ?? '—');
-    set('ana-projects', d.projects_approved ?? d.projects ?? '—');
-    const { data: rows, error: e2 } = await sb.rpc('analytics_launch_log');
-    if (!e2) renderAnaBars(rows || []);
+    if (isAll) {
+      const { data, error } = await sb.rpc('analytics_overview_range', { period_days: days });
+      if (error) throw error;
+      const d = data || {};
+      currentAnaData = d;
+      set('ana-total-users', d.total_users); set('ana-total-devices', d.total_devices);
+      set('ana-active', d.active_devices); set('ana-new', d.new_users);
+      set('ana-launches', d.launches); set('ana-news-period', d.news_published);
+      set('ana-bans-total', d.total_bans); set('ana-bans-active', d.active_bans);
+      set('ana-new-bans', d.new_bans); set('ana-projects', d.projects_approved ?? d.projects);
+      const { data: rows, error: e2 } = await sb.rpc('analytics_launch_log');
+      if (!e2) anaRows = rows || [];
+    } else if (pid) {
+      const { data, error } = await sb.rpc('analytics_project_range', { p_project_id: pid, period_days: days });
+      if (error) throw error;
+      const d = data || {};
+      currentAnaData = d;
+      set('ana-launches', d.launches); set('ana-news-period', d.news_period);
+      set('ana-players-total', d.total_players); set('ana-players-active', d.active_players);
+      set('ana-new-players', d.new_players); set('ana-returning', d.returning_players);
+      set('ana-downloads', d.downloads); set('ana-views', d.views);
+      set('ana-home-cta', d.home_cta); set('ana-team', d.team_members);
+      const { data: rows, error: e2 } = await sb.rpc('analytics_project_daily', { p_project_id: pid, period_days: days });
+      if (!e2) anaRows = rows || [];
+    }
   } catch (err) {
     toast('Не удалось загрузить аналитику: ' + friendlyError(err?.message), true);
   }
+  renderAnaBars(anaRows);
 }
+
+$('#ana-project')?.addEventListener('change', loadAnalytics);
 $('#ana-period')?.addEventListener('change', loadAnalytics);
+$('#ana-metric')?.addEventListener('change', () => renderAnaBars(anaRows));
 $('#btn-ana-csv')?.addEventListener('click', () => {
   const d = currentAnaData || {};
-  const rows = [
-    ['period_days', d.period_days ?? ''], ['new_users', d.new_users ?? ''], ['active_devices', d.active_devices ?? ''],
-    ['launches', d.launches ?? ''], ['new_bans', d.new_bans ?? ''], ['news_published', d.news_published ?? ''],
-    ['total_users', d.total_users ?? ''], ['total_devices', d.total_devices ?? ''], ['total_bans', d.total_bans ?? ''],
-    ['active_bans', d.active_bans ?? ''], ['projects', d.projects ?? ''], ['projects_approved', d.projects_approved ?? ''], ['news_total', d.news_total ?? ''],
-  ];
-  const csv = ['metric;value', ...rows.map(([k, v]) => k + ';' + String(v))].join('\r\n');
+  const rows = [['metric', 'value'], ...Object.entries(d).map(([k, v]) => [k, typeof v === 'object' ? JSON.stringify(v) : String(v ?? '')])];
+  if (anaRows.length) {
+    rows.push([]);
+    rows.push(['day', 'players', 'launches', 'downloads', 'views', 'devices']);
+    anaRows.forEach((r) => rows.push([r.day, r.players ?? '', r.launches ?? '', r.downloads ?? '', r.views ?? '', r.devices ?? '']));
+  }
+  const csv = rows.map((r) => r.join(';')).join('\r\n');
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'samot-analytics-' + new Date().toISOString().slice(0, 10) + '.csv';
+  a.download = 'samot-analytics-' + (d.project_id ? 'project-' + d.project_id + '-' : '') + new Date().toISOString().slice(0, 10) + '.csv';
   a.click();
   URL.revokeObjectURL(url);
   toast('CSV скачан.');
 });
 
+const ANA_METRIC_LABELS = {
+  players: 'Уникальные игроки',
+  launches: 'Запуски',
+  downloads: 'Скачивания и обновления',
+  views: 'Просмотры карточки',
+  devices: 'Активные устройства (платформа)',
+};
+
 function renderAnaBars(rows) {
   const barsEl = $('#ana-bars');
   const labelsEl = $('#ana-bars-labels');
+  const titleEl = $('#ana-chart-title');
   if (!barsEl || !labelsEl) return;
-  const max = Math.max(1, ...(rows || []).map((r) => Number(r.devices || 0)));
-  barsEl.innerHTML = (rows || []).map((r) => {
-    const v = Number(r.devices || 0);
+  const metric = $('#ana-metric')?.value || (rows?.[0]?.devices != null ? 'devices' : 'players');
+  const shown = (rows || []).slice(-30);
+  const val = (r) => Number(r[metric] ?? 0);
+  const max = Math.max(1, ...shown.map(val));
+  const total = shown.reduce((a, r) => a + val(r), 0);
+  if (titleEl) titleEl.textContent = (ANA_METRIC_LABELS[metric] || metric) + ' · всего ' + total + ' за ' + shown.length + ' дн.';
+  const fmtDay = (d) => {
+    const parts = String(d || '').slice(0, 10).split('-');
+    return parts.length === 3 ? parts[2] + '.' + parts[1] : String(d || '');
+  };
+  barsEl.innerHTML = shown.map((r) => {
+    const v = val(r);
     const h = Math.round((v / max) * 100);
-    return '<div class="ana-bar-wrap" title="' + escapeHtml(String(r.day)) + ': ' + v + '">' +
+    return '<div class="ana-bar-wrap" title="' + fmtDay(r.day) + ': ' + v + '">' +
       '<div class="ana-bar" style="height:' + Math.max(h, 2) + '%"></div>' +
       '<span class="ana-bar-count">' + (v || '') + '</span>' +
     '</div>';
-  }).join('');
-  labelsEl.innerHTML = (rows || []).map((r) => '<span>' + (new Date(r.day)).toLocaleDateString('ru', { day: '2-digit', month: '2-digit' }) + '</span>').join('');
+  }).join('') || '<p class="page-sub">Данных за период пока нет — они появятся после первых запусков лаунчера.</p>';
+  labelsEl.innerHTML = shown.map((r) => '<span>' + fmtDay(r.day) + '</span>').join('');
 }
 
-// =====================================================
-//  TAB ИГРА (GitHub Releases)
-// =====================================================
 function manifestUrl(owner, repo, tag) {
   return 'https://github.com/' + owner + '/' + repo + '/releases/download/' + tag + '/manifest.json';
 }

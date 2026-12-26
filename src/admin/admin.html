@@ -88,7 +88,7 @@
         <button class="side-link" data-tab="tab-members">👥 Команда проекта</button>
         <button class="side-link super-only hidden" data-tab="tab-bans">⛔ Баны и разбаны</button>
         <button class="side-link super-only hidden" data-tab="tab-devices">🔍 Игроки</button>
-        <button class="side-link super-only hidden" data-tab="tab-analytics">📊 Аналитика</button>
+        <button class="side-link" data-tab="tab-analytics">📊 Аналитика</button>
         <button class="side-link super-only hidden" data-tab="tab-admins">🛠 Разработчики</button>
         <button class="side-link" data-tab="tab-dev">📎 Разработчику</button>
         <button class="side-link" data-tab="tab-wiki">📚 Вики</button>
@@ -768,7 +768,8 @@
       <!-- TAB: АНАЛИТИКА -->
       <section class="tab-page hidden" id="tab-analytics">
         <div class="page-head"><h2>📊 Аналитика</h2>
-          <div style="display:flex; gap:8px; align-items:center">
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap">
+            <select id="ana-project" title="Проект для аналитики"></select>
             <select id="ana-period">
               <option value="7">7 дней</option>
               <option value="30" selected>30 дней</option>
@@ -778,23 +779,41 @@
             <button class="btn btn-ghost btn-sm" id="btn-ana-csv">⬇️ Скачать CSV</button>
           </div>
         </div>
-        <p class="page-sub">Сводка активности платформы за выбранный период. Кнопка «Скачать CSV» выгружает текущий отчёт.</p>
+        <p class="page-sub" id="ana-subtitle">Аналитика выбранного проекта. Кнопка «Скачать CSV» выгружает текущий отчёт.</p>
 
         <div class="ana-grid">
-          <div class="ana-card"><div class="ana-num" id="ana-total-users">…</div><div class="ana-label">Всего пользователей</div></div>
-          <div class="ana-card"><div class="ana-num" id="ana-total-devices">…</div><div class="ana-label">Устройств всего</div></div>
-          <div class="ana-card"><div class="ana-num" id="ana-active">…</div><div class="ana-label">Актив. устройств / период</div></div>
+          <div class="ana-card" data-global-only><div class="ana-num" id="ana-total-users">…</div><div class="ana-label">Всего пользователей</div></div>
+          <div class="ana-card" data-global-only><div class="ana-num" id="ana-total-devices">…</div><div class="ana-label">Устройств всего</div></div>
+          <div class="ana-card" data-global-only><div class="ana-num" id="ana-active">…</div><div class="ana-label">Актив. устройств / период</div></div>
           <div class="ana-card"><div class="ana-num" id="ana-launches">…</div><div class="ana-label">Запусков / период</div></div>
-          <div class="ana-card"><div class="ana-num" id="ana-new">…</div><div class="ana-label">Новых пользователей / период</div></div>
+          <div class="ana-card" data-global-only><div class="ana-num" id="ana-new">…</div><div class="ana-label">Новых пользователей / период</div></div>
           <div class="ana-card"><div class="ana-num" id="ana-news-period">…</div><div class="ana-label">Новостей опубликовано / период</div></div>
-          <div class="ana-card"><div class="ana-num" id="ana-bans-total">…</div><div class="ana-label">Банов всего</div></div>
-          <div class="ana-card"><div class="ana-num" id="ana-bans-active">…</div><div class="ana-label">Банов активных</div></div>
-          <div class="ana-card"><div class="ana-num" id="ana-new-bans">…</div><div class="ana-label">Новых банов / период</div></div>
-          <div class="ana-card"><div class="ana-num" id="ana-projects">…</div><div class="ana-label">Проектов опубликовано</div></div>
+          <div class="ana-card" data-global-only><div class="ana-num" id="ana-bans-total">…</div><div class="ana-label">Банов всего</div></div>
+          <div class="ana-card" data-global-only><div class="ana-num" id="ana-bans-active">…</div><div class="ana-label">Банов активных</div></div>
+          <div class="ana-card" data-global-only><div class="ana-num" id="ana-new-bans">…</div><div class="ana-label">Новых банов / период</div></div>
+          <div class="ana-card" data-global-only><div class="ana-num" id="ana-projects">…</div><div class="ana-label">Проектов опубликовано</div></div>
+
+          <div class="ana-card" data-project-only><div class="ana-num" id="ana-players-total">…</div><div class="ana-label">Игроков всего (уникальных)</div></div>
+          <div class="ana-card" data-project-only><div class="ana-num" id="ana-players-active">…</div><div class="ana-label">Активных игроков / период</div></div>
+          <div class="ana-card" data-project-only><div class="ana-num" id="ana-new-players">…</div><div class="ana-label">Новых игроков / период</div></div>
+          <div class="ana-card" data-project-only><div class="ana-num" id="ana-returning">…</div><div class="ana-label">Вернувшихся игроков / период</div></div>
+          <div class="ana-card" data-project-only><div class="ana-num" id="ana-downloads">…</div><div class="ana-label">Скачиваний и обновлений / период</div></div>
+          <div class="ana-card" data-project-only><div class="ana-num" id="ana-views">…</div><div class="ana-label">Просмотров карточки / период</div></div>
+          <div class="ana-card" data-project-only><div class="ana-num" id="ana-home-cta">…</div><div class="ana-label">Переходов с Главной / период</div></div>
+          <div class="ana-card" data-project-only><div class="ana-num" id="ana-team">…</div><div class="ana-label">Участников команды</div></div>
         </div>
 
         <div class="ana-chart-card">
-          <div class="sp-title" style="margin-bottom:10px">Активные устройства — последние 14 дней</div>
+          <div class="section-head" style="margin:-10px -12px 12px -12px">
+            <span class="section-title" id="ana-chart-title">Динамика за период</span>
+            <select id="ana-metric" style="margin-left:auto">
+              <option value="players">Уникальные игроки</option>
+              <option value="launches">Запуски</option>
+              <option value="downloads">Скачивания</option>
+              <option value="views">Просмотры</option>
+              <option value="devices">Активные устройства (платформа)</option>
+            </select>
+          </div>
           <div id="ana-bars" class="ana-bars"></div>
           <div id="ana-bars-labels" class="ana-bars-labels"></div>
         </div>
@@ -846,8 +865,9 @@
               <li>загружать и обновлять файлы игры или ПО через GitHub Releases;</li>
               <li>видеть статистику по своему проекту;</li>
               <li>связываться с командой и просить разбан;</li>
-              <li>видеть предупреждения своего проекта (если вы владелец (owner)).</li>
+              <li data-owner-only>видеть предупреждения своего проекта (если вы владелец (owner)).</li>
             </ul>
+            <div data-super-only>
             <p>Что вы <b>не</b> можете в обычной роли (для этого нужен владелец проекта или супер-администратор SAMOT):</p>
             <ul>
               <li>видеть и менять чужие проекты;</li>
@@ -858,21 +878,23 @@
               <li>отправлять предупреждения игрокам (только владелец и супер-администратор);</li>
               <li>определять публичную главную карусель лаунчера и «Последние новости» на Главной.</li>
             </ul>
+            </div>
           </div>
         </details>
 
         <details class="wiki-item">
           <summary>Разделы админки, кратко</summary>
           <div class="wiki-body">
-            <p><b>📰 Новости проекта</b> — публикации для игроков: заголовок, тег, картинка, текст. Флаг «Показывать в «Последних новостях» на Главной» — только для супер-администратора. «📺 В карусель» тоже только для super-админа.</p>
+            <p><b>📰 Новости проекта</b> — публикации для игроков: заголовок, тег, картинка, текст<span data-super-only>. Флаг «Показывать в «Последних новостях» на Главной» — только для супер-администратора. «📺 В карусель» тоже только для super-админа</span>.</p>
             <p><b>⚙️ Настройки проекта</b> — название, версия, заметки к обновлению, переключатели видимости кнопки скачивания, ссылка на установщик, медиа-поля (баннер, обложка, скриншоты, описание). Сохраняет всё разом.</p>
             <p><b>📦 Релиз и манифест</b> — связь с GitHub Releases и манифестом SHA-256 для дельта-обновления. Гайд ниже в «Релизах».</p>
-            <p><b>👥 Команда проекта</b> — кто входит в команду. Вы (owner) можете приглашать участников по email — роль editor/owner.</p>
-            <p><b>⛔ Баны и разбаны</b> — баны с причиной и сроком, только супер-администратор. ⚠️ Предупреждения — мягкая ступень до бана: выдавать и отзывать могут владелец проекта и супер-администратор.</p>
+            <p><b>👥 Команда проекта</b> — кто входит в команду<span data-owner-only>. Вы (owner) можете приглашать участников по email — роль editor/owner</span>.</p>
+            <p data-super-only><b>⛔ Баны и разбаны</b> — баны с причиной и сроком, только супер-администратор. ⚠️ Предупреждения — мягкая ступень до бана: выдавать и отзывать могут владелец проекта и супер-администратор.</p>
+            <p data-owner-only><b>⚠️ Предупреждения</b> — мягкая ступень до бана: выдавать и отзывать могут владелец проекта и супер-администратор.</p>
             <p><b>🐞 Баг-репорты</b> — сообщения игроков и разработчиков. Если собрали баг — выгрузите, чтобы знать, что чинить.</p>
             <p><b>📎 Разработчику</b> — шаблоны изображений, скрипт сборки манифеста, пошаговая инструкция выпуска релиза.</p>
-            <p><b>📊 Аналитика</b> — сводка по запускам и активности игроков (только супер-администратор).</p>
-            <p><b>🗞️ Новости SAMOT</b> — новости от лица бренда и события (фестивали/акции), только супер-администратор.</p>
+            <p><b>📊 Аналитика</b> — сводка по вашему проекту: активность, запуски, новости и отметки об обновлениях<span data-super-only>. Супер-администратор видит аналитику по всем проектам</span>.</p>
+            <p data-super-only><b>🗞️ Новости SAMOT</b> — новости от лица бренда и события (фестивали/акции), только супер-администратор.</p>
           </div>
         </details>
 
