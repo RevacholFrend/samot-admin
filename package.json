@@ -33,7 +33,12 @@
         ],
         "win": {
             "target": "nsis",
-            "icon": "assets/iconAdmin.ico"
+            "icon": "assets/iconAdmin.ico",
+            "signAndEditExecutable": true,
+            "signtoolOptions": {
+                "sign": "./tools/eb-sign.js",
+                "signingHashAlgorithms": ["sha256"]
+            }
         },
         "nsis": {
             "oneClick": false,
