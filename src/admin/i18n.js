@@ -1,51 +1,21 @@
-// Simple i18n for SAMOT Admin (RU/EN) + system auto-detect
+// Simple i18n for SAMOT Admin (RU/EN) + system autodetect
 (function () {
-  const DICT = {
-    en: {
-      'Вход': 'Sign in', 'Пароль': 'Password', 'Войти': 'Sign in', 'или': 'or', 'Войти через Google': 'Sign in with Google',
-      'Нет доступа': 'No access', 'Выйти': 'Log out', 'Проектов пока нет': 'No projects yet',
-      'Создать проект': 'Create project', 'Сохранить': 'Save', 'Сохранить все настройки': 'Save all settings',
-      'Обновить': 'Refresh', 'Удалить': 'Delete', 'Отмена': 'Cancel', 'Добавить': 'Add',
-      'Главная': 'Home', 'Новости': 'News', 'Настройки': 'Settings', 'Команда': 'Team', 'Баны': 'Bans',
-      'Аналитика': 'Analytics', 'Пользователи': 'Users', 'Устройства': 'Devices', 'Разработка': 'Development',
-      'Обновления': 'Updates', 'Документы': 'Documents', 'Wiki': 'Wiki', 'Ревью обновлений': 'Update review',
-      'Статус скачивания': 'Download status', 'Доступно — можно скачивать и играть': 'Available — can download and play',
-      'Техработы — версия видна, скачивание временно закрыто': 'Maintenance — version visible, download temporarily closed',
-      'Скрыто — сборка не опубликована (кнопка и версия скрыты)': 'Hidden — build not published (button and version hidden)',
-      'Один параметр вместо двух старых переключателей.': 'One setting instead of two old toggles.',
-      'Язык': 'Language', 'Системный': 'System', 'Русский': 'Russian', 'Английский': 'English'
-    }
-  };
-  function detect() {
-    const langs = Array.isArray(navigator.languages) && navigator.languages.length ? navigator.languages : [navigator.language || 'ru'];
-    return langs.some(l => String(l).toLowerCase().startsWith('ru')) ? 'ru' : 'en';
+  const DICT = { en: {
+    '???????':'Home','???????':'News','?????????':'Settings','???????':'Team','????':'Bans','?????????':'Analytics','????????????':'Users','??????????':'Devices','??????????':'Development','??????????':'Updates','?????????':'Documents','Wiki':'Wiki','?????':'Log out','?????????':'Save','????????':'Refresh','???????':'Delete','??????':'Cancel','????????':'Add','?????? ??????????':'Download status',
+    '???????? ? ????? ????????? ? ??????':'Available ? can download and play',
+    '????????? ? ?????? ?????, ?????????? ???????? ???????':'Maintenance ? version visible, download temporarily closed',
+    '?????? ? ?????? ?? ???????????? (?????? ? ?????? ??????)':'Hidden ? build not published (button and version hidden)',
+    '???? ???????? ?????? ???? ?????? ??????????????.':'One setting instead of two old toggles.'
+  }};
+  function detect(){const l=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'ru']; return l.some(x=>String(x).toLowerCase().startsWith('ru'))?'ru':'en';}
+  function getPref(){ try { return localStorage.getItem('samot_admin_lang') || 'system'; } catch { return 'system'; } }
+  function resolve(pref){ return (pref==='ru'||pref==='en') ? pref : detect(); }
+  function apply(){
+    const pref=getPref(); const L=resolve(pref); document.documentElement.lang=L;
+    document.querySelectorAll('.lang-flag').forEach(b=>{ b.style.outline=(b.dataset.lang===L)?'2px solid #7c5cff':'none'; b.style.opacity=(b.dataset.lang===L)?'1':'0.6'; });
+    document.querySelectorAll('[data-i18n]').forEach(el=>{ const key=el.getAttribute('data-i18n-key')||el.textContent.trim(); if(!el.getAttribute('data-i18n-key')) el.setAttribute('data-i18n-key',key); el.textContent=(L==='en'?(DICT.en[key]||key):key); });
+    document.querySelectorAll('option').forEach(o=>{ const key=o.getAttribute('data-i18n-key')||o.textContent.trim(); if(!o.getAttribute('data-i18n-key')) o.setAttribute('data-i18n-key',key); if(L==='en' && DICT.en[key]) o.textContent=DICT.en[key]; else if(L==='ru') o.textContent=key; });
   }
-  function getPref() { try { return localStorage.getItem('samot_admin_lang') || 'system'; } catch { return 'system'; } }
-  function resolve(pref) { return (pref === 'ru' || pref === 'en') ? pref : detect(); }
-  function t(text) {
-    const lang = resolve(getPref());
-    if (lang === 'ru') return text;
-    return (DICT.en && DICT.en[text]) || text;
-  }
-  function apply() {
-    const lang = resolve(getPref());
-    document.documentElement.lang = lang;
-    document.querySelectorAll('[data-i18n]').forEach(el => {
-      const key = el.getAttribute('data-i18n-key') || el.textContent.trim();
-      if (!el.getAttribute('data-i18n-key')) el.setAttribute('data-i18n-key', key);
-      const val = (lang === 'en' ? (DICT.en[key] || key) : key);
-      if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
-        if (el.placeholder) el.placeholder = (lang === 'en' ? (DICT.en[el.placeholder] || el.placeholder) : (el.getAttribute('data-i18n-orig-placeholder') || el.placeholder));
-      } else {
-        el.textContent = val;
-      }
-    });
-    const sel = document.getElementById('admin-lang');
-    if (sel) sel.value = getPref();
-  }
-  window.SAMOT_I18N = { t, apply, getPref, setPref(v){ try{localStorage.setItem('samot_admin_lang', v);}catch{} apply(); } };
-  document.addEventListener('DOMContentLoaded', () => {
-    apply();
-    document.getElementById('admin-lang')?.addEventListener('change', (e)=> window.SAMOT_I18N.setPref(e.target.value));
-  });
+  window.SAMOT_I18N={apply,setPref(v){try{localStorage.setItem('samot_admin_lang',v);}catch{} apply();},getPref};
+  document.addEventListener('DOMContentLoaded',()=>{ apply(); document.querySelectorAll('.lang-flag').forEach(b=>b.addEventListener('click',()=>window.SAMOT_I18N.setPref(b.dataset.lang))); });
 })();
