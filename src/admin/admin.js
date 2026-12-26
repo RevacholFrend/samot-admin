@@ -668,6 +668,7 @@ async function toggleNewsActive(item) {
 }
 
 async function toggleNewsHome(item) {
+  if (!state.isSuper) return toast('Только супер-администратор.', true);
   const next = !item.home;
   const { error } = await sb.from('news').update({ home: next }).eq('id', item.id);
   if (error) return toast(friendlyError(error.message), true);
@@ -678,6 +679,7 @@ async function toggleNewsHome(item) {
 }
 
 async function toggleNewsCarousel(item) {
+  if (!state.isSuper) return toast('Только супер-администратор.', true);
   const next = !item.carousel;
   const { error } = await sb.from('news').update({ carousel: next }).eq('id', item.id);
   if (error) return toast(friendlyError(error.message), true);
@@ -793,10 +795,13 @@ $('#news-form').addEventListener('submit', async (e) => {
       body: nf.body.value.trim(),
       image_url,
       published_at: publishedAt,
-      home: nf.home ? nf.home.checked : false,
-      carousel: nf.carousel ? nf.carousel.checked : false,
-      cta_url: nf.ctaUrl ? nf.ctaUrl.value.trim() : '',
     };
+    // Поля Главной/карусели — только супер-админ (скрыты в UI, но защищаем и payload)
+    if (state.isSuper) {
+      payload.home = nf.home ? nf.home.checked : false;
+      payload.carousel = nf.carousel ? nf.carousel.checked : false;
+      payload.cta_url = nf.ctaUrl ? nf.ctaUrl.value.trim() : '';
+    }
 
     if (nf.id.value) {
       const { error } = await sb.from('news').update(payload).eq('id', Number(nf.id.value));
@@ -2279,6 +2284,18 @@ async function loadAnalytics() {
   const days = Number($('#ana-period')?.value || 30);
   const isAll = state.isSuper && $('#ana-project')?.value === '__all__';
   const pid = Number($('#ana-project')?.value || 0);
+
+  // Авто-очистка старой телеметрии (раз в сутки, только super)
+  try {
+    if (state.isSuper) {
+      const k = 'samot_telemetry_cleanup_at';
+      const last = Number(localStorage.getItem(k) || 0);
+      if (Date.now() - last > 24 * 60 * 60 * 1000) {
+        localStorage.setItem(k, String(Date.now()));
+        sb.rpc('cleanup_project_events', { p_days: 180 }).then(() => {}).catch(() => {});
+      }
+    }
+  } catch {}
   const set = (id, v) => { const e = $('#' + id); if (e) e.textContent = (v == null || v === '') ? '—' : String(v); };
   const blank = () => [
     'ana-total-users','ana-total-devices','ana-active','ana-launches','ana-new','ana-news-period',
