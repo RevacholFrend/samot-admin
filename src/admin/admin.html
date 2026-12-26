@@ -369,19 +369,14 @@
             
             
 
-            <label class="field">
-              <span>Скрыть кнопку «Скачать» (тех. работы)</span>
-              <select id="sf-maintenance">
-                <option value="false">Нет — кнопка доступна</option>
-                <option value="true">Да — игроки не смогут скачать</option>
+            <label class="field span-2">
+              <span data-i18n="download_status_label">Статус скачивания</span>
+              <select id="sf-download-status">
+                <option value="available">Доступно — можно скачивать и играть</option>
+                <option value="maintenance">Техработы — версия видна, скачивание временно закрыто</option>
+                <option value="hidden">Скрыто — сборка не опубликована (кнопка и версия скрыты)</option>
               </select>
-            </label>
-            <label class="field">
-              <span>Показывать кнопку «Скачать» игрокам</span>
-              <select id="sf-download-available">
-                <option value="true">Да, вместе с версией</option>
-                <option value="false">Нет — версия и кнопка скрыты</option>
-              </select>
+              <small data-i18n="download_status_hint">Один параметр вместо двух старых переключателей.</small>
             </label>
             <label class="field span-2"></label>
 
@@ -1082,6 +1077,7 @@
   <script src="../documents.js"></script>
   <script src="../config.js"></script>
   <script src="templates.js"></script>
+  <script src="i18n.js"></script>
   <script src="admin.js"></script>
 <datalist id="users-datalist"></datalist>
 </body>

@@ -842,8 +842,15 @@ function applySettingsToForm(map) {
   }
   $('#sf-download-url').value = map.download_url || '';
   $('#sf-update-notes').value = map.update_notes || '';
-  $('#sf-maintenance').value = map.maintenance || 'false';
-  if ($('#sf-download-available')) $('#sf-download-available').value = map.download_available || 'true';
+  const statusEl = $('#sf-download-status');
+  if (statusEl) {
+    const maint = String(map.maintenance || 'false').toLowerCase() === 'true';
+    const avail = String(map.download_available ?? 'true').toLowerCase() !== 'false';
+    statusEl.value = !avail ? 'hidden' : (maint ? 'maintenance' : 'available');
+  } else {
+    if ($('#sf-maintenance')) $('#sf-maintenance').value = map.maintenance || 'false';
+    if ($('#sf-download-available')) $('#sf-download-available').value = map.download_available || 'true';
+  }
   if ($('#sf-game-image-url')) $('#sf-game-image-url').value = map.game_image_url || '';
   if ($('#media-banner')) $('#media-banner').value = map.media_banner || '';
   if ($('#media-thumbnail')) $('#media-thumbnail').value = map.media_thumbnail || '';
@@ -883,8 +890,8 @@ $('#btn-settings-save').addEventListener('click', async () => {
     game_version: normalizeVersion($('#sf-game-tag').value),
     download_url: $('#sf-download-url').value.trim(),
     update_notes: $('#sf-update-notes').value.trim(),
-    maintenance: $('#sf-maintenance').value,
-    download_available: $('#sf-download-available').value === 'true',
+    maintenance: ($('#sf-download-status') ? ($('#sf-download-status').value === 'maintenance' ? 'true' : 'false') : ($('#sf-maintenance')?.value || 'false')),
+    download_available: ($('#sf-download-status') ? ($('#sf-download-status').value !== 'hidden') : ($('#sf-download-available')?.value === 'true')),
     game_image_url: $('#sf-game-image-url').value.trim(),
     game_owner: $('#sf-game-owner').value.trim(),
     game_repo: $('#sf-game-repo').value.trim(),

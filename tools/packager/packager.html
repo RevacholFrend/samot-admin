@@ -14,7 +14,8 @@
       <h1>SAMOT Packager</h1>
       <p class="sub">Собирает папку игры в релиз для GitHub Releases: паки с SHA-256 + манифест + инструкция.</p>
     </div>
-  </header>
+    <div style="margin-left:auto"><select id="pack-lang" class="btn ghost" style="padding:6px 8px"><option value="system">System</option><option value="ru">RU</option><option value="en">EN</option></select></div>
+</header>
 
   <main class="grid">
     <section class="card">
@@ -74,6 +75,23 @@
     </section>
   </main>
 
-  <script src="packager.js"></script>
+  <script>
+(function(){
+ const D={en:{
+  'SAMOT Packager':'SAMOT Packager',
+  'Собирает папку игры в релиз для GitHub Releases: манифест + SHA-256 + архив + подпись.':'Builds a game folder into a GitHub Releases package: manifest + SHA-256 + archive + signature.',
+  'Папка с готовой игрой':'Game build folder','Выбрать:':'Browse:','Папка должна быть финальной сборкой игры - это то, что получит игрок.':'This must be the final game build folder - exactly what players will receive.',
+  'Точка входа (.exe, или любой «главный» файл)':'Entry point (.exe or main file)','Можно указать вручную, если файла нет в списке.':'You can type it manually if the file is not in the list.',
+  'Версия и имя':'Version and name','Семвер, пример 0.9.4':'Semver, e.g. 0.9.4','Версия *':'Version *','Имя игры':'Game name','Tag релиза':'Release tag','ID проекта в Supabase':'Supabase project ID','Где сохранить папку релиза':'Output folder for release','По умолчанию — рядом с исходной папкой.':'Default — next to the source folder.','Собрать манифест':'Build manifest',
+  'Публикация в GitHub Releases':'Publish to GitHub Releases','Репозиторий (owner/repo)':'Repository (owner/repo)','GitHub токен':'GitHub token','Что делает публикация':'What publish does','Опубликовать в GitHub':'Publish to GitHub','Лог':'Log','Готово.':'Ready.'
+ }};
+ function detect(){const l=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'ru']; return l.some(x=>String(x).toLowerCase().startsWith('ru'))?'ru':'en';}
+ function pref(){try{return localStorage.getItem('samot_pack_lang')||'system';}catch{return 'system';}}
+ function lang(){const p=pref(); return (p==='ru'||p==='en')?p:detect();}
+ function apply(){const L=lang(); document.documentElement.lang=L; document.querySelectorAll('h1,h2,p,button,span,label,option').forEach(el=>{const k=(el.getAttribute('data-i18n-key')||el.textContent||'').trim(); if(!k) return; if(!el.getAttribute('data-i18n-key')) el.setAttribute('data-i18n-key',k); const v=(L==='en'?(D.en[k]||k):k); if(el.childNodes.length===1) el.textContent=v; }); const s=document.getElementById('pack-lang'); if(s) s.value=pref();}
+ document.addEventListener('DOMContentLoaded',()=>{apply(); document.getElementById('pack-lang')?.addEventListener('change',e=>{try{localStorage.setItem('samot_pack_lang',e.target.value);}catch{} apply();});});
+})();
+</script>
+<script src="packager.js"></script>
 </body>
 </html>
