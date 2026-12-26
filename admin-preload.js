@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('adminEnv', {
     ipcRenderer.on('update:progress', listener);
     return () => ipcRenderer.removeListener('update:progress', listener);
   },
+  getUpdateStatus: () => ipcRenderer.invoke('update:get-status'),
+  clearUpdateStatus: () => ipcRenderer.invoke('update:clear-status'),
   onGoogleCode: (cb) => {
     const listener = (_e, data) => cb(data);
     ipcRenderer.on('auth:google-code', listener);

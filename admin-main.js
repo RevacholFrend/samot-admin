@@ -23,7 +23,7 @@ function closeOauthServer() {
 
 const { spawn } = require('child_process');
 
-function downloadWithRedirects(url, destPath, redirectCount = 0) {
+function downloadWithRedirects(url, destPath, onProgress, redirectCount = 0) {
   return new Promise((resolve, reject) => {
     if (redirectCount > 6) return reject(new Error('Слишком много редиректов'));
     const client = url.startsWith('https://') ? https : http;
@@ -33,7 +33,7 @@ function downloadWithRedirects(url, destPath, redirectCount = 0) {
         if ([301, 302, 303, 307, 308].includes(status) && res.headers.location) {
           res.resume();
           const next = new URL(res.headers.location, url).toString();
-          return resolve(downloadWithRedirects(next, destPath, redirectCount + 1));
+          return resolve(downloadWithRedirects(next, destPath, onProgress, redirectCount + 1));
         }
         if (status !== 200) {
           res.resume();
@@ -42,7 +42,12 @@ function downloadWithRedirects(url, destPath, redirectCount = 0) {
         const total = parseInt(res.headers['content-length'] || '0', 10);
         let received = 0;
         const out = fs.createWriteStream(destPath);
-        res.on('data', (chunk) => { received += chunk.length; /* прогресс не показываем */ });
+        res.on('data', (chunk) => {
+          received += chunk.length;
+          if (typeof onProgress === 'function') {
+            onProgress({ received, total, percent: total > 0 ? Math.floor((received / total) * 100) : null });
+          }
+        });
         res.pipe(out);
         out.on('finish', () => out.close(() => resolve(destPath)));
         out.on('error', reject);
@@ -146,11 +151,26 @@ ipcMain.handle('open-external', (_event, url) => {
   if (typeof url === 'string' && /^https?:\/\//i.test(url)) shell.openExternal(url);
 });
 
-// Авто-обновление админки: скачать Setup.exe и поставить молча (NSIS /S)
-ipcMain.handle('update:download-and-run', async (_event, url, expectedSha256) => {
+// Авто-обновление админки: скачать Setup.exe и передать отдельному помощнику
+const UPDATE_STATUS_FILE = () => path.join(app.getPath('userData'), 'update-status.json');
+const UPDATE_LOG_FILE = () => path.join(app.getPath('userData'), 'update.log');
+ipcMain.handle('update:get-status', () => {
+  try {
+    const raw = fs.readFileSync(UPDATE_STATUS_FILE(), 'utf8').replace(/^\uFEFF/, '');
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+});
+ipcMain.handle('update:clear-status', () => {
+  try { fs.unlinkSync(UPDATE_STATUS_FILE()); } catch {}
+  return true;
+});
+
+ipcMain.handle('update:download-and-run', async (event, url, expectedSha256) => {
   if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) throw new Error('Некорректный URL обновления');
   const tmp = path.join(app.getPath('temp'), `samot-admin-update-${Date.now()}.exe`);
-  await downloadWithRedirects(url, tmp);
+  await downloadWithRedirects(url, tmp, (p) => {
+    try { event.sender.send('update:progress', p); } catch { /* окно могло закрыться */ }
+  });
   if (expectedSha256 && String(expectedSha256).trim()) {
     const actual = await new Promise((resolve, reject) => {
       const hash = require('crypto').createHash('sha256');
@@ -164,25 +184,23 @@ ipcMain.handle('update:download-and-run', async (_event, url, expectedSha256) =>
       throw new Error('SHA-256 обновления не совпадает — установка отменена');
     }
   }
-  // Ждём завершения тихой установки и открываем приложение снова, чтобы окно
-  // админки «вернулось» само после обновления.
-  const exePath = app.getPath('exe');
-  const escPs = (s) => String(s).replace(/'/g, "''");
-  const script = [
-    `$installer = '${escPs(tmp)}'`,
-    `$exe = '${escPs(exePath)}'`,
-    `$elevate = $exe -match 'Program Files'`,
-    `try { if ($elevate) { Start-Process -FilePath $installer -ArgumentList '/S' -Verb RunAs -Wait } else { Start-Process -FilePath $installer -ArgumentList '/S' -Wait } } catch { exit 1 }`,
-    `try { Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue } catch {}`,
-    'Start-Sleep -Milliseconds 800',
-    `if (Test-Path $exe) { try { Start-Process -FilePath $exe } catch {} }`,
-  ].join('; ');
-  const ps = spawn('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', script], {
-    detached: true,
-    stdio: 'ignore',
-  });
+  const statusFile = UPDATE_STATUS_FILE();
+  try { fs.unlinkSync(statusFile); } catch {}
+  const helper = path.join(__dirname, 'tools', 'apply-update.ps1');
+  const ps = spawn('powershell.exe', [
+    '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden',
+    '-File', helper,
+    '-Installer', tmp,
+    '-AppExe', app.getPath('exe'),
+    '-AppPid', String(process.pid),
+    '-StatusFile', statusFile,
+    '-LogFile', UPDATE_LOG_FILE(),
+  ], { detached: true, stdio: 'ignore' });
   ps.unref();
-  setTimeout(() => app.exit(0), 700);
+  for (let i = 0; i < 20 && !fs.existsSync(statusFile); i++) {
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  setTimeout(() => app.exit(0), 300);
   return { ok: true };
 });
 

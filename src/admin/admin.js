@@ -280,20 +280,42 @@ function renderAdminUpdateBanner() {
   banner.querySelector('b').textContent = 'v' + state.adminUpdate.latest;
 }
 
+// Показываем результат обновления после автоматического перезапуска
+async function showAdminUpdateResult() {
+  try {
+    const st = await window.adminEnv?.getUpdateStatus?.();
+    if (!st) return;
+    await window.adminEnv?.clearUpdateStatus?.();
+    if (st.stage === 'done') toast('✅ ' + (st.message || 'Обновление успешно установлено.'));
+    else if (st.stage === 'failed') toast('⚠️ ' + (st.message || 'Не удалось завершить обновление.'), true);
+  } catch { /* не критично */ }
+}
+
 async function adminUpdateNow() {
   const info = state.adminUpdate;
   if (!info) return;
   const btn = document.getElementById('admin-update-now');
   btn.disabled = true;
-  btn.textContent = 'Скачиваем…';
+  btn.textContent = 'Скачиваем… 0%';
+  const off = window.adminEnv?.onUpdateProgress?.((p) => {
+    if (!p) return;
+    const pct = p.percent != null ? p.percent : (p.total > 0 ? Math.floor((p.received / p.total) * 100) : null);
+    btn.textContent = 'Скачиваем…' + (pct != null ? ' ' + pct + '%' : '');
+  });
   try {
-    if (window.adminEnv?.downloadAndRunUpdate) await window.adminEnv.downloadAndRunUpdate(info.url, info.sha256);
-    else window.adminEnv?.openExternal?.(info.url);
+    if (window.adminEnv?.downloadAndRunUpdate) {
+      btn.textContent = 'Запуск установки…';
+      toast('Обновление скачано. Админка закроется, установится новая версия и откроется снова.');
+      await window.adminEnv.downloadAndRunUpdate(info.url, info.sha256);
+      btn.textContent = 'Устанавливаем…';
+    } else window.adminEnv?.openExternal?.(info.url);
   } catch (err) {
     toast('Не удалось скачать обновление: ' + friendlyError(err?.message), true);
     window.adminEnv?.openExternal?.(info.url);
     btn.disabled = false;
     btn.textContent = 'Обновить';
+  } finally {
+    if (typeof off === 'function') off();
   }
 }
 
@@ -2617,6 +2639,7 @@ function ensureConsentThen() {
     try { window.history.replaceState({}, '', url.pathname + (url.search || '')); } catch { /* ignore */ }
     await sb.auth.exchangeCodeForSession(code);
   }
+  showAdminUpdateResult();
 
   if (DEMO_ADMIN) {
     if (!(await ensureConsentThen())) return;
