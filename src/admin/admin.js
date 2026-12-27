@@ -622,7 +622,7 @@ function renderAdminNewsList(data) {
       <div class="admin-news-meta">
         <b title="${escapeHtml(n.title)}">${n.pinned ? '<span class="pin-badge">📌 Закреплено</span>' : ''}${escapeHtml(n.title)}
           <span class="badge ${n.active ? 'on' : 'off'}">${n.active ? 'Видна' : 'Скрыта'}</span></b>
-        <span>${escapeHtml(n.tag)}${n.carousel ? ' · 📺 карусель' : ''} · ${new Date(n.published_at).toLocaleDateString('ru-RU')}</span>
+        <span>${escapeHtml(n.tag)}${n.carousel ? ' · 📺 карусель' : ''} · ${new Date(n.published_at).toLocaleDateString((window.SAMOT_I18N && window.SAMOT_I18N.locale ? window.SAMOT_I18N.locale() : 'ru-RU'))}</span>
       </div>
       <div class="admin-news-actions">
         <button class="icon-btn" data-act="toggle" title="${n.active ? 'Спрятать' : 'Опубликовать'}">${n.active ? '🙈' : '👁️'}</button>
@@ -1231,7 +1231,7 @@ async function loadBans() {
           '<b>' + escapeHtml(b.email || '?') + '</b>' +
           '<span class="badge ' + (b.is_active ? 'on' : 'off') + '">' + (b.is_active ? 'Активен' : 'Истёк') + '</span>' +
         '</div>' +
-        '<span>до ' + new Date(b.banned_until).toLocaleString('ru-RU') + ' · Причина: ' + escapeHtml(b.reason || '—') + (b.banned_by_email ? ' · пример' : '') + '</span>' +
+        '<span>до ' + new Date(b.banned_until).toLocaleString((window.SAMOT_I18N && window.SAMOT_I18N.locale ? window.SAMOT_I18N.locale() : 'ru-RU')) + ' · Причина: ' + escapeHtml(b.reason || '—') + (b.banned_by_email ? ' · пример' : '') + '</span>' +
       '</div>' +
       (b.is_active
         ? '<button class="icon-btn" data-unban="' + b.user_id + '" title="Разбанить">✅</button>'
@@ -1315,7 +1315,7 @@ if (banForm) {
       emailInput.value = '';
       const reasonInput = document.getElementById('ban-reason');
       if (reasonInput) reasonInput.value = '';
-      toast('Пользователь ' + email + ' забанен до ' + new Date(until).toLocaleString('ru-RU') + '.');
+      toast('Пользователь ' + email + ' забанен до ' + new Date(until).toLocaleString((window.SAMOT_I18N && window.SAMOT_I18N.locale ? window.SAMOT_I18N.locale() : 'ru-RU')) + '.');
       await loadBans();
     } catch (err) {
       if (errEl) errEl.textContent = friendlyError(err?.message);
@@ -1429,12 +1429,12 @@ async function loadPlayersFor(q) {
     metaEl.innerHTML =
       '<b>' + escapeHtml(ov.email || row.email || q0) + '</b><br>' +
       '<span class="page-sub" style="font-size:.82rem">uid: ' + escapeHtml(row.user_id) + '</span>' +
-      (ov.created_at ? '<br><span class="page-sub" style="font-size:.82rem">аккаунт создан: ' + new Date(ov.created_at).toLocaleString('ru-RU') + '</span>' : '');
+      (ov.created_at ? '<br><span class="page-sub" style="font-size:.82rem">аккаунт создан: ' + new Date(ov.created_at).toLocaleString((window.SAMOT_I18N && window.SAMOT_I18N.locale ? window.SAMOT_I18N.locale() : 'ru-RU')) + '</span>' : '');
 
     if (bannedRow) {
       const b = ov.banned === true || ov.banned === 'true' || !!(ov.ban_reason);
       if (b) {
-        const whenTxt = ov.ban_until ? ' до ' + new Date(ov.ban_until).toLocaleString('ru-RU') : '';
+        const whenTxt = ov.ban_until ? ' до ' + new Date(ov.ban_until).toLocaleString((window.SAMOT_I18N && window.SAMOT_I18N.locale ? window.SAMOT_I18N.locale() : 'ru-RU')) : '';
         bannedRow.innerHTML = '<div style="padding:8px 10px; border:1px solid rgba(255,92,122,.55); background:rgba(255,92,122,.10); border-radius:10px; font-size:.84rem; color:#ffb5c0;"><b>⛔ ЗАБАНЕН</b>' + (ov.ban_reason ? ' · ' + escapeHtml(ov.ban_reason) : '') + whenTxt + '</div>';
       } else {
         bannedRow.innerHTML = '<div style="padding:6px 10px; border:1px solid rgba(0,214,160,.45); background:rgba(0,214,160,.08); border-radius:10px; font-size:.82rem; color:#7de6b2;">✓ Не забанен</div>';
@@ -1464,7 +1464,7 @@ async function loadPlayersFor(q) {
     else {
       el.innerHTML = list.map((d) =>
         '<div style="display:flex; justify-content:space-between; gap:12px; align-items:center; padding:8px 10px; border:1px solid var(--border); border-radius:10px;">' +
-          '<div style="min-width:0"><b style="font-size:.84rem">' + escapeHtml(d.device_name || 'Unknown') + '</b><br><span class="page-sub" style="font-size:.78rem">' + escapeHtml(d.platform || '') + ' · v' + escapeHtml(d.app_version || '') + (state.isSuper ? ' · IP ' + escapeHtml(d.ip_address || '—') : '') + ' · seen ' + new Date(d.last_seen).toLocaleString('ru-RU') + '</span></div>' +
+          '<div style="min-width:0"><b style="font-size:.84rem">' + escapeHtml(d.device_name || 'Unknown') + '</b><br><span class="page-sub" style="font-size:.78rem">' + escapeHtml(d.platform || '') + ' · v' + escapeHtml(d.app_version || '') + (state.isSuper ? ' · IP ' + escapeHtml(d.ip_address || '—') : '') + ' · seen ' + new Date(d.last_seen).toLocaleString((window.SAMOT_I18N && window.SAMOT_I18N.locale ? window.SAMOT_I18N.locale() : 'ru-RU')) + '</span></div>' +
           '<button class="btn btn-ghost btn-sm" data-remove-android="' + d.id + '">Удалить</button>' +
         '</div>'
       ).join('');
@@ -1598,7 +1598,7 @@ $('#btn-ban-player')?.addEventListener('click', () => {
     const until = infinity ? new Date(Date.now() + 10 * 365 * 24 * 3600 * 1000).toISOString() : new Date(Date.now() + minutes * 60 * 1000).toISOString();
     const { error } = await sb.rpc('ban_user', { target, ban_until: until, reason });
     if (error) return toast(friendlyError(error.message), true);
-    toast(infinity ? 'Пользователь забанен навсегда.' : 'Пользователь забанен до ' + new Date(until).toLocaleString('ru-RU') + '.');
+    toast(infinity ? 'Пользователь забанен навсегда.' : 'Пользователь забанен до ' + new Date(until).toLocaleString((window.SAMOT_I18N && window.SAMOT_I18N.locale ? window.SAMOT_I18N.locale() : 'ru-RU')) + '.');
     div.remove();
     await loadPlayersFor(email);
   });
@@ -1662,7 +1662,7 @@ function renderUsers(rows, filter) {
   const shown = q ? rows.filter((r) => (r.email || '').toLowerCase().includes(q) || (r.nickname || '').toLowerCase().includes(q)) : rows;
   if (empty) empty.style.display = shown.length ? 'none' : 'block';
   list.innerHTML = shown.map((r) => {
-    const created = r.created_at ? new Date(r.created_at).toLocaleDateString('ru-RU') : '';
+    const created = r.created_at ? new Date(r.created_at).toLocaleDateString((window.SAMOT_I18N && window.SAMOT_I18N.locale ? window.SAMOT_I18N.locale() : 'ru-RU')) : '';
     const ban = r.active_ban ? ' · <span class="user-ban">⛔ ' + escapeHtml(r.ban_reason || 'бан') + '</span>' : '';
     return '<div class="user-row"><b title="' + escapeHtml(r.email || '') + '">' + escapeHtml(r.email || '—') + '</b>' +
       '<span class="user-meta">' + escapeHtml(r.nickname || '—') + ' · ' + (r.devices ?? 0) + ' устр. · проектов: ' + (r.project_count ?? 0) + ban + ' · ' + escapeHtml(created) + '</span></div>';
@@ -1851,7 +1851,7 @@ async function loadWarningsList() {
     const email = w.user_email || String(w.user_id).slice(0, 8);
     return '<div class="member-row" data-id="' + w.id + '">' +
       '<div class="member-avatar">' + escapeHtml(String(email).charAt(0).toUpperCase()) + '</div>' +
-      '<div class="member-meta"><b>' + escapeHtml(email) + '</b><span>' + escapeHtml(w.reason || '—') + '</span><span>до ' + (until ? until.toLocaleDateString('ru-RU') : '—') + '</span></div>' +
+      '<div class="member-meta"><b>' + escapeHtml(email) + '</b><span>' + escapeHtml(w.reason || '—') + '</span><span>до ' + (until ? until.toLocaleDateString((window.SAMOT_I18N && window.SAMOT_I18N.locale ? window.SAMOT_I18N.locale() : 'ru-RU')) : '—') + '</span></div>' +
       badge +
       (revoked ? '' : '<button class="icon-btn warn-revoke-btn" title="Отозвать предупреждение">✅</button>') +
     '</div>';
@@ -1928,7 +1928,7 @@ function renderAuditLog() {
   if (empty) empty.style.display = rows.length ? 'none' : 'block';
   list.innerHTML = rows.map((r) =>
     '<div class="audit-row">' +
-      '<span class="audit-time">' + escapeHtml(new Date(r.created_at).toLocaleString('ru-RU')) + '</span>' +
+      '<span class="audit-time">' + escapeHtml(new Date(r.created_at).toLocaleString((window.SAMOT_I18N && window.SAMOT_I18N.locale ? window.SAMOT_I18N.locale() : 'ru-RU'))) + '</span>' +
       '<span class="audit-action" title="' + escapeHtml(r.action) + '">' + escapeHtml(r.action) + '</span>' +
       '<span class="audit-detail" title="' + escapeHtml(JSON.stringify(r.details || {})) + '">' + escapeHtml(auditDetailShort(r)) + '</span>' +
       '<span class="audit-actor">' + escapeHtml(auditEmailOf(r.actor_id)) + '</span>' +
@@ -2151,7 +2151,7 @@ async function loadBrandNewsAdmin() {
     const homeBadge = n.home ? '<span class="badge on">⭐ последние</span>' : '';
     return '<div class="home-news-admin-row" data-id="' + n.id + '">' +
       '<div class="home-news-admin-meta"><b>' + escapeHtml(n.title) + '</b>' +
-        '<span class="page-sub">' + kindLabel + ' · ' + new Date(n.published_at).toLocaleDateString('ru-RU') + '</span></div>' +
+        '<span class="page-sub">' + kindLabel + ' · ' + new Date(n.published_at).toLocaleDateString((window.SAMOT_I18N && window.SAMOT_I18N.locale ? window.SAMOT_I18N.locale() : 'ru-RU')) + '</span></div>' +
       '<div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap">' +
         statusBadge + homeBadge + carouselBadge +
         '<button type="button" class="icon-btn brand-edit-btn" title="✏️ Редактировать">✏️</button>' +
@@ -2866,7 +2866,7 @@ async function loadHomeAdmin() {
         return '<div class="home-carousel-row" draggable="true" data-id="' + n.id + '" data-in="' + (inCar ? '1' : '0') + '">' +
           '<div class="home-drag-handle" title="Потяните">⠿</div>' +
           '<div class="home-carousel-thumb">' + thumb + '</div>' +
-          '<div class="home-carousel-meta"><b>' + escapeHtml(n.title) + '</b><span class="page-sub">' + escapeHtml((n.tag || 'Новости') + ' · ' + projectLabel(n) + ' · ' + new Date(n.published_at).toLocaleDateString('ru-RU')) + '</span></div>' +
+          '<div class="home-carousel-meta"><b>' + escapeHtml(n.title) + '</b><span class="page-sub">' + escapeHtml((n.tag || 'Новости') + ' · ' + projectLabel(n) + ' · ' + new Date(n.published_at).toLocaleDateString((window.SAMOT_I18N && window.SAMOT_I18N.locale ? window.SAMOT_I18N.locale() : 'ru-RU'))) + '</span></div>' +
           (inCar ? '<button type="button" class="icon-btn home-news-unpin" title="Убрать с Главной">✕</button>' : '<span class="badge off">не на Главной</span>') +
         '</div>';
       };
