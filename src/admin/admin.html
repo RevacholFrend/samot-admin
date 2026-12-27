@@ -258,7 +258,12 @@
           <div class="news-editor card" id="news-editor">
             <h3 id="news-form-title">Новая новость</h3>
             <form id="news-form">
-              <div class="grid-2">
+              <div class="news-lang-bar" style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+                <button type="button" class="seg-btn active" data-news-lang="ru" style="padding:6px 14px;font-size:12px;font-weight:800">RU</button>
+                <button type="button" class="seg-btn" data-news-lang="en" style="padding:6px 14px;font-size:12px;font-weight:800">EN</button>
+                <span id="nf-en-status" class="badge off" style="margin-left:auto;font-size:11px">EN — не переведено (будет RU)</span>
+              </div>
+              <div class="grid-2" id="nf-ru-fields">
                 <label class="field span-2">
                   <span>Заголовок *</span>
                   <input type="text" id="nf-title" required maxlength="120" placeholder="Чат-патч 0.9.4 «Буря»" />
@@ -316,6 +321,28 @@
                   <span>Баннер (JPG/PNG/WebP, желательно 1600×900, 16:9) — только ссылка</span>
                   <input type="url" id="nf-image-url" class="url-fallback" placeholder="https://…/banner.png" />
                   <small class="page-sub" style="font-size:.78rem">Мы не храним файлы картинок — залейте изображение куда угодно (свой CDN/хостинг) и вставьте ссылку.</small>
+                </div>
+              </div>
+
+              <div id="nf-en-fields" class="hidden">
+                <div class="grid-2">
+                  <label class="field span-2">
+                    <span>Заголовок (EN)</span>
+                    <input type="text" id="nf-title-en" maxlength="120" placeholder="Patch 1.4: Desert Canyon" />
+                  </label>
+                  <label class="field">
+                    <span>Тег (EN)</span>
+                    <input type="text" id="nf-tag-en" maxlength="40" placeholder="Update" />
+                  </label>
+                  <label class="field span-2">
+                    <span>Краткое описание (EN)</span>
+                    <input type="text" id="nf-excerpt-en" maxlength="200" placeholder="Briefly: what's new" />
+                  </label>
+                  <label class="field span-2">
+                    <span>Полный текст (EN)</span>
+                    <textarea id="nf-body-en" rows="6" placeholder="Full text in English…"></textarea>
+                    <small class="page-sub" style="font-size:.78rem">Если оставить пустым — игрокам с английским языком будет показан русский текст.</small>
+                  </label>
                 </div>
               </div>
 

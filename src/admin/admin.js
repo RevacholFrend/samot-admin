@@ -707,6 +707,32 @@ async function deleteNews(item) {
 
 // форма
 const nf = { id: $('#nf-id'), title: $('#nf-title'), tag: $('#nf-tag'), active: $('#nf-active'), excerpt: $('#nf-excerpt'), body: $('#nf-body'), imageUrl: $('#nf-image-url'), home: $('#nf-home'), carousel: $('#nf-carousel'), ctaUrl: $('#nf-cta-url'), schedule: $('#nf-schedule'), withRelease: $('#nf-with-release'), relVersion: $('#nf-rel-version'), relUrl: $('#nf-rel-download-url'), relNotes: $('#nf-rel-notes') };
+nf.titleEn = $('#nf-title-en');
+nf.tagEn = $('#nf-tag-en');
+nf.excerptEn = $('#nf-excerpt-en');
+nf.bodyEn = $('#nf-body-en');
+state.editingNewsTranslations = {};
+
+function updateNewsLangStatus() {
+  const hasEn = ['titleEn','tagEn','excerptEn','bodyEn'].some((k) => nf[k] && nf[k].value.trim());
+  const badge = $('#nf-en-status');
+  if (badge) {
+    badge.textContent = hasEn ? 'EN ✓ переведено' : 'EN — не переведено (будет RU)';
+    badge.classList.toggle('on', !!hasEn);
+    badge.classList.toggle('off', !hasEn);
+  }
+}
+function setNewsFormLang(L) {
+  $('#nf-ru-fields')?.classList.toggle('hidden', L !== 'ru');
+  $('#nf-en-fields')?.classList.toggle('hidden', L !== 'en');
+  document.querySelectorAll('#news-lang-bar [data-news-lang]').forEach((b) => b.classList.toggle('active', b.dataset.newsLang === L));
+  updateNewsLangStatus();
+}
+document.querySelectorAll('#news-lang-bar [data-news-lang]').forEach((b) => {
+  b.addEventListener('click', () => setNewsFormLang(b.dataset.newsLang));
+});
+['titleEn','tagEn','excerptEn','bodyEn'].forEach((k) => nf[k]?.addEventListener('input', updateNewsLangStatus));
+
 
 $('#btn-new-news').addEventListener('click', () => { clearNewsForm(); $('#nf-title').focus(); });
 $('#btn-news-clear').addEventListener('click', clearNewsForm);
@@ -727,6 +753,12 @@ $('#nf-with-release')?.addEventListener('change', (e) => toggleReleaseFields(e.t
 
 function clearNewsForm() {
   $('#news-form-title').textContent = 'Новая новость';
+  state.editingNewsTranslations = {};
+  if (nf.titleEn) nf.titleEn.value = '';
+  if (nf.tagEn) nf.tagEn.value = '';
+  if (nf.excerptEn) nf.excerptEn.value = '';
+  if (nf.bodyEn) nf.bodyEn.value = '';
+  setNewsFormLang('ru');
   nf.id.value = '';
   nf.title.value = '';
   nf.tag.value = 'Анонс';
@@ -747,6 +779,13 @@ function clearNewsForm() {
 
 function fillNewsForm(n) {
   $('#news-form-title').textContent = 'Редактирование новости';
+  state.editingNewsTranslations = (n && n.translations && typeof n.translations === 'object') ? { ...n.translations } : {};
+  const en = state.editingNewsTranslations.en || {};
+  if (nf.titleEn) nf.titleEn.value = en.title || '';
+  if (nf.tagEn) nf.tagEn.value = en.tag || '';
+  if (nf.excerptEn) nf.excerptEn.value = en.excerpt || '';
+  if (nf.bodyEn) nf.bodyEn.value = en.body || '';
+  setNewsFormLang('ru');
   nf.id.value = n.id;
   nf.title.value = n.title || '';
   nf.tag.value = n.tag || 'Анонс';
@@ -796,6 +835,16 @@ $('#news-form').addEventListener('submit', async (e) => {
       image_url,
       published_at: publishedAt,
     };
+    const enTr = {
+      title: (nf.titleEn?.value || '').trim(),
+      tag: (nf.tagEn?.value || '').trim(),
+      excerpt: (nf.excerptEn?.value || '').trim(),
+      body: (nf.bodyEn?.value || '').trim(),
+    };
+    const tr = { ...(state.editingNewsTranslations || {}) };
+    if (Object.values(enTr).some(Boolean)) tr.en = enTr;
+    else delete tr.en;
+    payload.translations = tr;
     // Поля Главной/карусели — только супер-админ (скрыты в UI, но защищаем и payload)
     if (state.isSuper) {
       payload.home = nf.home ? nf.home.checked : false;
