@@ -7,6 +7,13 @@
   <title>SAMOT — Админка</title>
   <link rel="icon" href="../../assets/logoAdmin.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="admin.css" />
+
+  <style>
+    .news-lang-bar { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+    [data-form-lang="ru"] .lang-en-only { display:none !important; }
+    [data-form-lang="en"] .lang-ru-only { display:none !important; }
+    .lang-ru-only, .lang-en-only { display:block; }
+  </style>
 </head>
 <body>
   <!-- ═══════════ ВХОД ═══════════ -->
@@ -151,32 +158,53 @@
           <div id="featured-out" class="home-carousel-list home-drop-target"></div>
 
           <div id="featured-form" class="hidden" style="margin-top:14px; padding:12px; border:1px solid var(--border); background: var(--card-2);">
+            <div class="sf-lang-bar news-lang-bar">
+              <button type="button" class="seg-btn active" data-form-lang-btn="ru" style="padding:6px 14px;font-size:12px;font-weight:800">RU</button>
+              <button type="button" class="seg-btn" data-form-lang-btn="en" style="padding:6px 14px;font-size:12px;font-weight:800">EN</button>
+              <span id="sf-en-status" class="badge off" style="margin-left:auto;font-size:11px">EN — не переведено (будет RU)</span>
+            </div>
             <div class="sp-title" style="margin-bottom:10px" id="featured-form-title">Новый постер</div>
-            <label class="field span-2">
+            <label class="field span-2 lang-ru-only">
               <span>Заголовок *</span>
               <input type="text" id="sf-featured-title" required maxlength="80" placeholder="Launch v1.0.0 — официальный релиз" />
             </label>
-            <label class="field span-2">
+            <label class="field span-2 lang-en-only">
+              <span>Заголовок (EN)</span>
+              <input type="text" id="sf-featured-title-en" maxlength="80" placeholder="Launch v1.0.0 — official release" />
+            </label>
+            <label class="field span-2 lang-ru-only">
               <span>Подзаголовок (slide-tagline)</span>
               <input type="text" id="sf-featured-tagline" maxlength="160" placeholder="Большой запуск, приветствуем всех" />
+            </label>
+            <label class="field span-2 lang-en-only">
+              <span>Подзаголовок (EN)</span>
+              <input type="text" id="sf-featured-tagline-en" maxlength="160" placeholder="Big launch, welcome everyone" />
             </label>
             <label class="field span-2">
               <span>Ссылка на картинку (2100×600, 21:6) * — только URL (https)</span>
               <input type="url" id="sf-featured-image" required placeholder="https://…/festival.png" />
               <small>Картинка должна открываться как файл в браузере. http и ссылки на страницы (не картинки) не загрузятся.</small>
             </label>
-            <label class="field">
+            <label class="field lang-ru-only">
               <span>Текст кнопки (необязательно)</span>
               <input type="text" id="sf-featured-cta-label" maxlength="20" placeholder="Смотреть / Подробнее" />
+            </label>
+            <label class="field lang-en-only">
+              <span>Текст кнопки (EN)</span>
+              <input type="text" id="sf-featured-cta-label-en" maxlength="20" placeholder="View / Details" />
             </label>
             <label class="field">
               <span>Ссылка кнопки (CTA URL, необязательно)</span>
               <input type="url" id="sf-featured-cta-url" placeholder="https://… (если заполнено — кнопка открывает ссылку)" />
             </label>
-            <label class="field span-2">
+            <label class="field span-2 lang-ru-only">
               <span>Текст «Подробнее» в окне (опционально)</span>
               <textarea id="sf-featured-body" rows="5" placeholder="Например, программа фестиваля: даты, место, правила участия…" style="font-family:inherit"></textarea>
               <small>Сработает, если поле «Ссылка кнопки» пустое. Если и оно, и «Текст «Подробнее»» пусты — постер без кнопки, он говорит сам за себя.</small>
+            </label>
+            <label class="field span-2 lang-en-only">
+              <span>"Details" text in the window (EN)</span>
+              <textarea id="sf-featured-body-en" rows="5" placeholder="e.g. festival program: dates, venue, rules…" style="font-family:inherit"></textarea>
             </label>
             <label class="field">
               <span>Порядок (0 — первым)</span>
@@ -203,10 +231,19 @@
           <div id="brand-news-list" class="brand-news-list"><p class="page-sub">Загружаю…</p></div>
 
           <div id="brand-news-form" class="hidden" style="margin-top:14px; padding:12px; border:1px solid var(--border); background: var(--card-2);">
+            <div class="bn-lang-bar news-lang-bar">
+              <button type="button" class="seg-btn active" data-form-lang-btn="ru" style="padding:6px 14px;font-size:12px;font-weight:800">RU</button>
+              <button type="button" class="seg-btn" data-form-lang-btn="en" style="padding:6px 14px;font-size:12px;font-weight:800">EN</button>
+              <span id="bn-en-status" class="badge off" style="margin-left:auto;font-size:11px">EN — не переведено (будет RU)</span>
+            </div>
             <div class="sp-title" style="margin-bottom:10px" id="brand-news-form-title">Новая новость SAMOT</div>
-            <label class="field span-2">
+            <label class="field span-2 lang-ru-only">
               <span>Заголовок *</span>
               <input type="text" id="bn-title" required maxlength="120" placeholder="SAMOT v1.0.0 — официальный запуск" />
+            </label>
+            <label class="field span-2 lang-en-only">
+              <span>Заголовок (EN)</span>
+              <input type="text" id="bn-title-en" maxlength="120" placeholder="SAMOT v1.0.0 — official launch" />
             </label>
             <label class="field">
               <span>Тип</span>
@@ -219,13 +256,21 @@
               <span>Публикация (опционально)</span>
               <input type="datetime-local" id="bn-published" />
             </label>
-            <label class="field span-2">
+            <label class="field span-2 lang-ru-only">
               <span>Краткое описание (для карточки)</span>
               <input type="text" id="bn-excerpt" maxlength="200" placeholder="Коротко: что случилось" />
             </label>
-            <label class="field span-2">
+            <label class="field span-2 lang-en-only">
+              <span>Краткое описание (EN)</span>
+              <input type="text" id="bn-excerpt-en" maxlength="200" placeholder="Briefly: what happened" />
+            </label>
+            <label class="field span-2 lang-ru-only">
               <span>Полный текст (опционально)</span>
               <textarea id="bn-body" rows="4" placeholder="Подробности…"></textarea>
+            </label>
+            <label class="field span-2 lang-en-only">
+              <span>Полный текст (EN)</span>
+              <textarea id="bn-body-en" rows="4" placeholder="Full text in English…"></textarea>
             </label>
             <label class="field span-2">
               <span>Картинка (для карусели и карточки)</span>
@@ -258,7 +303,7 @@
           <div class="news-editor card" id="news-editor">
             <h3 id="news-form-title">Новая новость</h3>
             <form id="news-form">
-              <div class="news-lang-bar" style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+              <div id="news-lang-bar" class="news-lang-bar" style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
                 <button type="button" class="seg-btn active" data-news-lang="ru" style="padding:6px 14px;font-size:12px;font-weight:800">RU</button>
                 <button type="button" class="seg-btn" data-news-lang="en" style="padding:6px 14px;font-size:12px;font-weight:800">EN</button>
                 <span id="nf-en-status" class="badge off" style="margin-left:auto;font-size:11px">EN — не переведено (будет RU)</span>
@@ -367,13 +412,22 @@
           <h2>Настройки игры</h2>
           <button class="btn btn-primary" id="btn-settings-save">Сохранить все настройки</button>
         </div>
-        <p class="page-sub">Применяются только к выбранному проекту. Игроки увидят их при следующем запуске лаунчера.</p>
+        <div class="st-lang-bar news-lang-bar">
+              <button type="button" class="seg-btn active" data-form-lang-btn="ru" style="padding:6px 14px;font-size:12px;font-weight:800">RU</button>
+              <button type="button" class="seg-btn" data-form-lang-btn="en" style="padding:6px 14px;font-size:12px;font-weight:800">EN</button>
+              <span id="st-en-status" class="badge off" style="margin-left:auto;font-size:11px">EN — не переведено (будет RU)</span>
+            </div>
+            <p class="page-sub">Применяются только к выбранному проекту. Игроки увидят их при следующем запуске лаунчера.</p>
 
         <div class="card settings-card">
           <div class="grid-2">
-            <label class="field">
+            <label class="field lang-ru-only">
               <span>Название игры</span>
               <input type="text" id="sf-game-name" placeholder="My Game" />
+            </label>
+            <label class="field lang-en-only">
+              <span>Название игры (EN)</span>
+              <input type="text" id="sf-game-name-en" placeholder="Game name in English" />
             </label>
             <label class="field">
               <span>Версия игры и тег релиза</span>
@@ -393,9 +447,13 @@
               <input type="url" id="sf-game-image-url" placeholder="https://…/game-header.png" />
               <small>Опционально. Показывается в правой карточке игры. Рекомендуемый размер: <b>1080×1080</b> (квадрат) или <b>1920×1080</b> (16:9).</small>
             </label>
-            <label class="field span-2">
+            <label class="field span-2 lang-ru-only">
               <span>Заметки к обновлению</span>
               <textarea id="sf-update-notes" rows="4" placeholder="— Новый рейд&#10;— Исправлен краш…"></textarea>
+            </label>
+            <label class="field span-2 lang-en-only">
+              <span>Заметки к обновлению (EN)</span>
+              <textarea id="sf-update-notes-en" rows="4" placeholder="— New raid&#10;— Fixed crash…"></textarea>
             </label>
 
             
@@ -468,10 +526,14 @@
               <textarea id="media-developer-contact" rows="3" placeholder="Discord: nick&#10;Почта: mail@example.com&#10;Сайт: https://…"></textarea>
               <small>Многострочный текст. Игрокам покажем при клике на имя разработчика.</small>
             </label>
-            <label class="field span-2">
+            <label class="field span-2 lang-ru-only">
               <span>Большое описание (кнопка «Описание ▸» в карточке)</span>
               <textarea id="media-long-description" rows="6" placeholder="Подробное описание игры, особенности, история…"></textarea>
               <small>Переносы строк сохраняются. Можно вставлять картинки: ![текст](https://…/img.png).</small>
+            </label>
+            <label class="field span-2 lang-en-only">
+              <span>Большое описание (EN)</span>
+              <textarea id="media-long-description-en" rows="6" placeholder="Detailed game description, features, story…"></textarea>
             </label>
           </div>
         </div>

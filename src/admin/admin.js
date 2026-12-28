@@ -733,6 +733,36 @@ document.querySelectorAll('#news-lang-bar [data-news-lang]').forEach((b) => {
 });
 ['titleEn','tagEn','excerptEn','bodyEn'].forEach((k) => nf[k]?.addEventListener('input', updateNewsLangStatus));
 
+// ---------- Универсальные вкладки RU/EN для форм публикации ----------
+function initFormLangBar(barSel, scopeSel, statusSel, enFieldSels) {
+  const scope = $(scopeSel);
+  if (!scope) return { set() {}, update() {} };
+  if (!scope.dataset.formLang) scope.dataset.formLang = 'ru';
+  const update = () => {
+    const has = enFieldSels.some((s) => ($(s)?.value || '').trim());
+    const badge = $(statusSel);
+    if (badge) {
+      badge.textContent = has ? 'EN ✓ переведено' : 'EN — не переведено (будет RU)';
+      badge.classList.toggle('on', !!has);
+      badge.classList.toggle('off', !has);
+    }
+  };
+  const set = (L) => {
+    scope.dataset.formLang = L;
+    document.querySelectorAll(barSel + ' [data-form-lang-btn]').forEach((b) =>
+      b.classList.toggle('active', b.dataset.formLangBtn === L));
+    update();
+  };
+  document.querySelectorAll(barSel + ' [data-form-lang-btn]').forEach((b) =>
+    b.addEventListener('click', () => set(b.dataset.formLangBtn)));
+  enFieldSels.forEach((s) => $(s)?.addEventListener('input', update));
+  return { set, update };
+}
+const bnLang = initFormLangBar('#bn-lang-bar', '#brand-news-form', '#bn-en-status', ['#bn-title-en','#bn-excerpt-en','#bn-body-en']);
+const sfLang = initFormLangBar('#sf-lang-bar', '#featured-form', '#sf-en-status', ['#sf-featured-title-en','#sf-featured-tagline-en','#sf-featured-cta-label-en','#sf-featured-body-en']);
+const stLang = initFormLangBar('#st-lang-bar', '#tab-settings', '#st-en-status', ['#sf-game-name-en','#sf-update-notes-en','#media-long-description-en']);
+
+
 
 $('#btn-new-news').addEventListener('click', () => { clearNewsForm(); $('#nf-title').focus(); });
 $('#btn-news-clear').addEventListener('click', clearNewsForm);
@@ -886,11 +916,13 @@ $('#news-form').addEventListener('submit', async (e) => {
 // =====================================================
 function applySettingsToForm(map) {
   $('#sf-game-name').value = map.game_name || '';
+  if ($('#sf-game-name-en')) $('#sf-game-name-en').value = map.game_name__en || '';
   if ($('#sf-game-tag-settings')) {
     $('#sf-game-tag-settings').value = map.game_tag || (map.game_version ? normalizeReleaseTag(map.game_version) : '');
   }
   $('#sf-download-url').value = map.download_url || '';
   $('#sf-update-notes').value = map.update_notes || '';
+  if ($('#sf-update-notes-en')) $('#sf-update-notes-en').value = map.update_notes__en || '';
   const statusEl = $('#sf-download-status');
   if (statusEl) {
     const maint = String(map.maintenance || 'false').toLowerCase() === 'true';
@@ -915,6 +947,7 @@ function applySettingsToForm(map) {
   if ($('#media-developer')) $('#media-developer').value = map.media_developer || '';
   if ($('#media-developer-contact')) $('#media-developer-contact').value = map.media_developer_contact || '';
   if ($('#media-long-description')) $('#media-long-description').value = map.media_long_description || '';
+  if ($('#media-long-description-en')) $('#media-long-description-en').value = map.media_long_description__en || '';
   const proj = state.projects.find((p) => p.id === state.currentProjectId);
   if (proj) refreshDangerZone(proj);
 }
@@ -924,7 +957,12 @@ async function loadSettingsForm(pid) {
   if (DEMO_ADMIN) return applySettingsToForm(DEMO_SETTINGS);
   const { data, error } = await sb.from('settings').select('key,value').eq('project_id', pid);
   if (error) return toast(friendlyError(error.message), true);
-  applySettingsToForm(Object.fromEntries((data || []).map((r) => [r.key, r.value])));
+  const map = {};
+  (data || []).forEach((r) => {
+    map[r.key] = r.value;
+    if (r.translations && r.translations.en) map[r.key + '__en'] = r.translations.en;
+  });
+  applySettingsToForm(map);
 }
 
 $('#btn-settings-save').addEventListener('click', async () => {
@@ -960,10 +998,16 @@ $('#btn-settings-save').addEventListener('click', async () => {
   };
 
   try {
+    const enSettings = {
+      game_name: ($('#sf-game-name-en')?.value || '').trim(),
+      update_notes: ($('#sf-update-notes-en')?.value || '').trim(),
+      media_long_description: ($('#media-long-description-en')?.value || '').trim(),
+    };
     const rows = SETTINGS_KEYS.map((key) => ({
       project_id: pid,
       key,
       value: values[key],
+      translations: enSettings[key] ? { en: enSettings[key] } : {},
       updated_at: new Date().toISOString(),
     }));
     const { error } = await sb.from('settings').upsert(rows, { onConflict: 'project_id,key' });
@@ -2137,6 +2181,13 @@ function openFeaturedForm(f) {
   $('#sf-featured-expires').value = f?.expires_at
     ? new Date(new Date(f.expires_at).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)
     : '';
+  const enF = (f && f.translations && f.translations.en) || {};
+  $('#sf-featured-title-en').value = enF.title || '';
+  $('#sf-featured-tagline-en').value = enF.tagline || '';
+  $('#sf-featured-cta-label-en').value = enF.cta_label || '';
+  if ($('#sf-featured-body-en')) $('#sf-featured-body-en').value = enF.body || '';
+  state.editingFeaturedTranslations = (f && f.translations && typeof f.translations === 'object') ? { ...f.translations } : {};
+  sfLang.set('ru');
   $('#featured-form-title').textContent = f ? 'Редактировать постер' : 'Новый постер';
   form.classList.remove('hidden');
 }
@@ -2169,6 +2220,16 @@ async function saveFeatured() {
     p_published: $('#sf-featured-published').checked,
     p_expires_at: expiresISO,
   };
+  const enTr = {
+    title: $('#sf-featured-title-en').value.trim(),
+    tagline: $('#sf-featured-tagline-en').value.trim(),
+    cta_label: $('#sf-featured-cta-label-en').value.trim(),
+    body: ($('#sf-featured-body-en')?.value || '').trim(),
+  };
+  const tr = { ...(state.editingFeaturedTranslations || {}) };
+  if (Object.values(enTr).some(Boolean)) tr.en = enTr;
+  else delete tr.en;
+  payload.p_translations = tr;
   const { error } = await sb.rpc('upsert_featured', payload);
   if (error) return toast(friendlyError(error.message), true);
   toast(id ? 'Постер обновлён.' : 'Постер добавлен.');
@@ -2251,6 +2312,12 @@ function openBrandForm(n) {
   $('#bn-carousel').checked = !!n?.carousel;
   $('#bn-home').checked = n ? !!n.home : true;
   $('#bn-active').checked = n ? !!n.active : true;
+  const enB = (n && n.translations && n.translations.en) || {};
+  $('#bn-title-en').value = enB.title || '';
+  $('#bn-excerpt-en').value = enB.excerpt || '';
+  $('#bn-body-en').value = enB.body || '';
+  state.editingBrandTranslations = (n && n.translations && typeof n.translations === 'object') ? { ...n.translations } : {};
+  bnLang.set('ru');
   form.classList.remove('hidden');
 }
 
@@ -2283,6 +2350,15 @@ async function saveBrandNews() {
     active: $('#bn-active').checked,
     published_at: publishedISO,
   };
+  const enTr = {
+    title: $('#bn-title-en').value.trim(),
+    excerpt: $('#bn-excerpt-en').value.trim(),
+    body: $('#bn-body-en').value.trim(),
+  };
+  const tr = { ...(state.editingBrandTranslations || {}) };
+  if (Object.values(enTr).some(Boolean)) tr.en = enTr;
+  else delete tr.en;
+  payload.translations = tr;
   if (id) {
     const { error } = await sb.from('news').update(payload).eq('id', id);
     if (error) return toast(friendlyError(error.message), true);
